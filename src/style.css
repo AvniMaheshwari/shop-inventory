@@ -1,0 +1,9 @@
+body { margin: 0; font-family: system-ui, sans-serif; background: #f2f5f3; color: #17291f; }
+main { max-width: 760px; margin: auto; padding: 20px; }
+form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+input, button { font: inherit; padding: 8px; }
+.row { background: #fff; padding: 10px; margin-top: 8px; border-left: 6px solid #2f7d55; }
+.row span { flex: 1 1 220px; }
+.row input { width: 80px; }
+.low { border-left-color: #c2452d; background: #fff1ec; }
+.warn { color: #c2452d; }
