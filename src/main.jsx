@@ -11,6 +11,7 @@ function App() {
   const [shop, setShop] = useState(load);
   const [search, setSearch] = useState('');
   const [message, setMessage] = useState('');
+  const [page, setPage] = useState('Dashboard');
   const { products, sales } = shop;
 
   useEffect(() => { try { localStorage.setItem('shop', JSON.stringify(shop)); } catch {} }, [shop]);
@@ -46,32 +47,66 @@ function App() {
 
   const remove = (id) => setShop({ ...shop, products: products.filter((p) => p.id !== id) });
 
+  function resetSales() {
+  if (window.confirm('Delete all sales? This cannot be undone.')) {
+    setShop({ ...shop, sales: [] });
+  }
+}
+  const revenue = sales.reduce((sum, s) => sum + s.total, 0);
+  const shown = page === 'Dashboard' ? low : products.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()));
+  const cards = [['Products', products.length], ['Low stock', low.length], ['Today’s sales', '₹' + todayTotal.toFixed(2)], ['Total sales', '₹' + revenue.toFixed(2)]];
+
   return (
-    <main>
-      <h1>Shop Inventory</h1>
-      <p><b>{products.length}</b> products, <b className={low.length ? 'warn' : ''}>{low.length}</b> low on stock, today’s sales <b>₹{todayTotal.toFixed(2)}</b></p>
-      <form onSubmit={add}>
-        <input name="name" placeholder="Product name" required />
-        <input name="price" type="number" min="0" step="0.01" placeholder="Price (₹)" required />
-        <input name="stock" type="number" min="0" placeholder="Stock" required />
-        <input name="min" type="number" min="0" placeholder="Alert at" required />
-        <button>Add product</button>
-      </form>
-      <p role="status">{message}</p>
-      <input placeholder="Search products" value={search} onChange={(e) => setSearch(e.target.value)} />
-      {products.filter((p) => p.name.toLowerCase().includes(search.toLowerCase())).map((p) => (
-        <form key={p.id} className={p.stock <= p.min ? 'row low' : 'row'} onSubmit={(e) => change(e, p)}>
-          <span><b>{p.name}</b> ₹{p.price}, stock {p.stock}{p.stock <= p.min && ' (low)'}</span>
-          <input name="qty" type="number" min="1" placeholder="Qty" required />
-          <button value="sell">Sell</button>
-          <button value="restock">Restock</button>
-          <button type="button" onClick={() => remove(p.id)}>Delete</button>
-        </form>
-      ))}
-      <h2>Recent sales</h2>
-      {sales.length === 0 && <p>No sales yet.</p>}
-      <ul>{sales.slice(0, 10).map((s) => <li key={s.id}>{s.qty} × {s.name}: ₹{s.total.toFixed(2)} on {s.date}</li>)}</ul>
-    </main>
+    <div className="app">
+      <aside>
+        <div className="brand">Shop Inventory</div>
+        {['Dashboard', 'Products', 'Sales'].map((name) => (
+          <button key={name} className={page === name ? 'nav on' : 'nav'} onClick={() => { setPage(name); setMessage(''); }}>{name}</button>
+        ))}
+      </aside>
+      <main>
+        <h1>{page}</h1>
+        {page === 'Dashboard' && (
+          <div className="cards">{cards.map(([label, value]) => <div key={label} className="panel"><span>{label}</span><strong>{value}</strong></div>)}</div>
+        )}
+        {page === 'Products' && (
+          <>
+            <form className="panel" onSubmit={add}>
+              <input name="name" placeholder="Product name" required />
+              <input name="price" type="number" min="0" step="0.01" placeholder="Price (₹)" required />
+              <input name="stock" type="number" min="0" placeholder="Stock" required />
+              <input name="min" type="number" min="0" placeholder="Alert at" required />
+              <button>Add product</button>
+            </form>
+            <input className="search" placeholder="Search products" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </>
+        )}
+        <p role="status">{message}</p>
+        {page !== 'Sales' && (
+          <section className="panel">
+          {sales.length > 0 && <button onClick={resetSales}>Reset all sales</button>}
+            <h2>{page === 'Dashboard' ? 'Needs restocking' : 'All products'}</h2>
+            {shown.length === 0 && <p className="muted">{page === 'Dashboard' ? 'Nothing is low on stock.' : 'No products found.'}</p>}
+            {shown.map((p) => (
+              <form key={p.id} className="row" onSubmit={(e) => change(e, p)}>
+                <span className="name"><b>{p.name}</b><small>₹{p.price}</small></span>
+                <span className={p.stock <= p.min ? 'badge low' : 'badge'}>{p.stock} in stock</span>
+                <input name="qty" type="number" min="1" placeholder="Qty" required />
+                <button value="sell">Sell</button>
+                <button value="restock" className="quiet">Restock</button>
+                <button type="button" className="quiet" onClick={() => remove(p.id)}>Delete</button>
+              </form>
+            ))}
+          </section>
+        )}
+        {page === 'Sales' && (
+          <section className="panel">
+            {sales.length === 0 && <p className="muted">No sales yet. Sell an item from Products.</p>}
+            {sales.map((s) => <div key={s.id} className="row"><span className="name"><b>{s.name}</b><small>{s.date}</small></span><span>{s.qty} sold</span><strong>₹{s.total.toFixed(2)}</strong></div>)}
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
 
